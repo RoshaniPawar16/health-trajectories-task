@@ -2,7 +2,16 @@
 
 ## What is this?
 
-This is my solution to an interview task. I built a small model that reads a patient's history of diagnoses and predicts which diagnosis is recorded next. The cohort is synthetic and uses the data format of Delphi-2M (Shmatko et al., Nature 2025), where each patient is a sequence of tokens and each token carries an age. I took the format from that paper and nothing else. No Delphi code is used here. The model, the baselines and the evaluation are written from scratch in PyTorch and NumPy. The three-page report is report.pdf, with the same text in report.md. The walkthrough is results.ipynb.
+A PyTorch causal transformer and baseline evaluation benchmark that reads a patient's history of diagnoses and predicts which diagnosis is recorded next. The cohort is synthetic and uses the data format of Delphi-2M (Shmatko et al., Nature 2025), where each patient is a sequence of tokens and each token carries an age. I took the format from that paper and nothing else. No Delphi code is used here. The model, the baselines and the evaluation are written from scratch in PyTorch and NumPy. The three-page report is `report.pdf`, with the same text in `report.md`. The walkthrough is `results.ipynb`.
+
+## Headline results
+
+Verified from `outputs/model_comparison.csv`, `outputs/bootstrap_summary.json`, `outputs/seeds_summary.csv`, `outputs/bootstrap_panel.csv`, and `outputs/calibration_tempscaled.json` on the synthetic validation cohort (7,143 patients; 172,280 prediction points; 511 eligible diseases):
+
+- **Discrimination:** Mean per-disease AUROC `0.702` vs `0.648` for a tuned `age_sex` baseline (gain `+0.054`, 95% patient-bootstrap CI `0.051` to `0.057`; 3-seed range `0.700` to `0.702`; higher on 454 of 511 diseases and in every sex and age band).
+- **Pre-declared cardiometabolic panel:** 12 of 16 codes exceed the `age_sex` baseline with 95% CIs excluding zero.
+- **Leakage and order controls:** Passes a leakage check with a positive control; shuffling diagnosis order within each patient removes all of the NLL advantage and about a third of the AUROC advantage.
+- **Calibration:** Top probability bin (`>= 0.1`) is overconfident (`0.141` mean predicted vs `0.107` observed); dev-fitted temperature scaling (`T = 1.05`) improves the top-bin O/E ratio (`0.756` to `0.892`) while shifting median per-disease O/E from `1.014` to `0.975`.
 
 ## What did I predict, and why that target?
 
@@ -24,7 +33,7 @@ I developed and ran everything on macOS. The code asks for Apple MPS first and f
 
 ## Where does the data go?
 
-The data comes from the link in the task PDF. Put the three files in a folder called `data/` at the repo root.
+Place the synthetic cohort files (Delphi-2M format) in a folder called `data/` at the repo root:
 
 ```
 data/train.bin
@@ -227,6 +236,6 @@ The committed notebook was executed in the environment that trained the model: P
 
 ## Where are the results?
 
-Open `results.ipynb`. It is committed with its outputs, so it reads without running. It walks through the data checks, the headline table, the per-disease and per-stratum comparisons, the shuffle control, the leakage test with its positive control, history length, calibration, the failures and the limitations. Sections 13 to 20 add one patient followed end to end, what the result means for the role, the bootstrap intervals, the cardiometabolic panel, the seed and data fraction runs, the embedding test, the failure analysis and the temperature scaling result. Every number in it is read from a file in `outputs/` or computed in the cell that shows it.
+Open `results.ipynb`. It is committed with its outputs, so it reads without running. It walks through the data checks, the headline table, the per-disease and per-stratum comparisons, the shuffle control, the leakage test with its positive control, history length, calibration, the failures and the limitations. Sections 13 to 20 add one patient followed end to end, practical interpretation of the results, the bootstrap intervals, the cardiometabolic panel, the seed and data fraction runs, the embedding test, the failure analysis and the temperature scaling result. Every number in it is read from a file in `outputs/` or computed in the cell that shows it.
 
 For the headline table alone, read `outputs/model_comparison.csv`. For the numbers behind the analysis summary, read `outputs/analysis_summary.json`. report.pdf is report.md rendered to A4, three pages.
